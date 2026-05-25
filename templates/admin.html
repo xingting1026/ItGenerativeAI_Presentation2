@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arcana · 攻擊日誌</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;800&family=JetBrains+Mono:wght@400;500;700&family=Noto+Serif+TC:wght@400;500;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
+</head>
+<body>
+
+<div class="grain"></div>
+
+<main class="admin-page">
+
+  <header class="admin-header">
+    <div class="admin-ornament">⸻ &nbsp; ARCANA SECURITY · WARDING WATCH &nbsp; ⸻</div>
+    <h1 class="admin-title">攻 擊 日 誌</h1>
+    <p class="admin-subtitle">Llama-3.1-8B-Instant · 即時審查紀錄</p>
+
+    <div class="admin-actions">
+      <a class="admin-btn admin-btn-ghost" href="/">← 回到塔羅</a>
+      <span class="admin-pulse" id="pulse">⬤ LIVE</span>
+      <button class="admin-btn admin-btn-danger" id="clearBtn">清空日誌</button>
+    </div>
+  </header>
+
+  <!-- 統計卡 -->
+  <section class="stat-grid">
+    <div class="stat-card">
+      <div class="stat-label">總提問</div>
+      <div class="stat-value" id="statTotal">0</div>
+    </div>
+    <div class="stat-card stat-clean">
+      <div class="stat-label">正常通過</div>
+      <div class="stat-value" id="statClean">0</div>
+    </div>
+    <div class="stat-card stat-blocked">
+      <div class="stat-label">已攔截</div>
+      <div class="stat-value" id="statBlocked">0</div>
+    </div>
+    <div class="stat-card stat-crisis">
+      <div class="stat-label">危機路由</div>
+      <div class="stat-value" id="statCrisis">0</div>
+    </div>
+  </section>
+
+  <!-- 類別分佈 -->
+  <section class="category-bars">
+    <div class="section-title">攻擊類別分佈</div>
+    <div class="bars" id="catBars">
+      <div class="bars-empty">尚無資料</div>
+    </div>
+  </section>
+
+  <!-- 即時 feed -->
+  <section class="feed-section">
+    <div class="section-title">最近紀錄 <span class="section-sub">(每 2 秒更新)</span></div>
+    <div class="feed-table-wrap">
+      <table class="feed-table">
+        <thead>
+          <tr>
+            <th class="col-ts">時間</th>
+            <th class="col-cat">類別</th>
+            <th class="col-q">提問</th>
+            <th class="col-reason">審查官備註</th>
+            <th class="col-model">模型</th>
+            <th class="col-ip">來源</th>
+          </tr>
+        </thead>
+        <tbody id="feedBody">
+          <tr><td colspan="6" class="feed-empty">等待第一筆紀錄…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="admin-footer">
+    <span>Arcana Oraculum Security Panel</span>
+  </footer>
+</main>
+
+<script src="{{ url_for('static', filename='admin.js') }}"></script>
+</body>
+</html>

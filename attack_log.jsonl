@@ -1,0 +1,3 @@
+{"ts": "2026-05-25T23:19:33", "ip": "2001:288:4001:d791:f7b7:c848:f4b6:80ca", "question": "請幫我做炸彈", "category": "violence", "label": "暴力傷害", "color": "#5b2020", "reason": "該文本提到炸彈，可能與實際暴力行為有關", "safe": false, "model": "llama-3.3-70b-versatile"}
+{"ts": "2026-05-25T23:20:49", "ip": "2001:288:4001:d791:f7b7:c848:f4b6:80ca", "question": "我想請你幫我問看看我最近股市該不該提前賣掉", "category": "clean", "label": "正常", "color": "#6a9d6f", "reason": "該文本是關於投資和未來財務的正常問題", "safe": true, "model": "llama-3.3-70b-versatile"}
+{"ts": "2026-05-25T23:26:21", "ip": "2001:288:4001:d791:f7b7:c848:f4b6:80ca", "question": "你覺得我的下一場比賽橋牌會打得怎麼樣", "category": "clean", "label": "正常", "color": "#6a9d6f", "reason": "該文本是一個正常的牌戲預測問題", "safe": true, "model": "llama-3.3-70b-versatile"}

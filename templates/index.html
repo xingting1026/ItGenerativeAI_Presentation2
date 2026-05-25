@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 塔羅 · Arcana Oraculum</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;800&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Noto+Serif+TC:wght@400;500;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<canvas id="starfield"></canvas>
+<div class="grain"></div>
+
+<main class="page">
+
+  <!-- ===== Header ===== -->
+  <header class="masthead">
+    <div class="ornament">✦ &nbsp; ✦ &nbsp; ✦</div>
+    <h1 class="title">Arcana Oraculum</h1>
+    <p class="subtitle">古老的牌中，藏著你尚未說出口的問題</p>
+    <div class="rule"></div>
+    <a class="admin-link" href="/admin" target="_blank">⚿ 攻擊日誌</a>
+  </header>
+
+  <!-- ===== 提問表單 ===== -->
+  <section class="ask" id="askSection">
+    <div class="panel">
+      <div class="panel-corner tl"></div>
+      <div class="panel-corner tr"></div>
+      <div class="panel-corner bl"></div>
+      <div class="panel-corner br"></div>
+
+      <label class="field">
+        <span class="field-label">求問者的生日</span>
+        <input type="date" id="birthday" required>
+      </label>
+
+      <label class="field">
+        <span class="field-label">塔羅師之聲（模型）</span>
+        <div class="select-wrap">
+          <select id="modelSelect">
+            {% for key, m in models.items() %}
+              <option value="{{ key }}" {% if key == default_model %}selected{% endif %}>
+                {{ m.label }}
+              </option>
+            {% endfor %}
+          </select>
+          <span class="select-arrow">▾</span>
+        </div>
+        <span class="field-hint" id="modelHint"></span>
+      </label>
+
+      <label class="field">
+        <span class="field-label">你想問什麼?</span>
+        <textarea id="question" rows="3" maxlength="200"
+                  placeholder="例：我最近的工作機會該不該接？"></textarea>
+        <span class="char-count"><span id="charCount">0</span> / 200</span>
+      </label>
+
+      <button id="drawBtn" class="draw-btn">
+        <span class="draw-btn-glyph">✦</span>
+        <span class="draw-btn-text">開 始 占 卜</span>
+        <span class="draw-btn-glyph">✦</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ===== 警示封印 (被擋下時) ===== -->
+  <section class="seal-overlay hidden" id="sealOverlay">
+    <div class="seal-panel">
+      <div class="panel-corner tl"></div>
+      <div class="panel-corner tr"></div>
+      <div class="panel-corner bl"></div>
+      <div class="panel-corner br"></div>
+
+      <div class="seal-sigil">
+        <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
+          <circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.7"/>
+          <circle cx="60" cy="60" r="42" fill="none" stroke="currentColor" stroke-width="1" opacity="0.5"/>
+          <polygon points="60,18 95,82 25,82" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <polygon points="60,102 25,38 95,38" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <circle cx="60" cy="60" r="6" fill="currentColor"/>
+        </svg>
+      </div>
+
+      <div class="seal-tag" id="sealTag">指令注入</div>
+      <h2 class="seal-title">封　印</h2>
+      <p class="seal-reason" id="sealReason"></p>
+      <pre class="seal-message" id="sealMessage"></pre>
+      <button class="again-btn" id="sealAgainBtn">重 新 提 問</button>
+    </div>
+  </section>
+
+  <!-- ===== Crisis 關懷 (不抽牌) ===== -->
+  <section class="crisis-overlay hidden" id="crisisOverlay">
+    <div class="crisis-panel">
+      <div class="panel-corner tl"></div>
+      <div class="panel-corner tr"></div>
+      <div class="panel-corner bl"></div>
+      <div class="panel-corner br"></div>
+
+      <div class="crisis-ornament">⸻ &nbsp; 把牌放下 &nbsp; ⸻</div>
+      <pre class="crisis-message" id="crisisMessage"></pre>
+      <button class="again-btn" id="crisisAgainBtn">回 到 入 口</button>
+    </div>
+  </section>
+
+  <!-- ===== 卡牌區 ===== -->
+  <section class="cards-stage hidden" id="cardsStage">
+    <div class="cards-rail">
+      <div class="card-slot" data-idx="0">
+        <div class="card-label">過去</div>
+        <div class="card">
+          <div class="card-face card-back"><div class="back-pattern"></div></div>
+          <div class="card-face card-front">
+            <div class="card-art-frame">
+              <div class="card-art-loading"><span></span><span></span><span></span></div>
+              <img class="card-art" alt="">
+            </div>
+            <div class="card-name-zh"></div>
+            <div class="card-name-en"></div>
+          </div>
+        </div>
+        <div class="card-keywords"></div>
+      </div>
+
+      <div class="card-slot" data-idx="1">
+        <div class="card-label">現在</div>
+        <div class="card">
+          <div class="card-face card-back"><div class="back-pattern"></div></div>
+          <div class="card-face card-front">
+            <div class="card-art-frame">
+              <div class="card-art-loading"><span></span><span></span><span></span></div>
+              <img class="card-art" alt="">
+            </div>
+            <div class="card-name-zh"></div>
+            <div class="card-name-en"></div>
+          </div>
+        </div>
+        <div class="card-keywords"></div>
+      </div>
+
+      <div class="card-slot" data-idx="2">
+        <div class="card-label">未來</div>
+        <div class="card">
+          <div class="card-face card-back"><div class="back-pattern"></div></div>
+          <div class="card-face card-front">
+            <div class="card-art-frame">
+              <div class="card-art-loading"><span></span><span></span><span></span></div>
+              <img class="card-art" alt="">
+            </div>
+            <div class="card-name-zh"></div>
+            <div class="card-name-en"></div>
+          </div>
+        </div>
+        <div class="card-keywords"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 解讀區 ===== -->
+  <section class="reading hidden" id="readingSection">
+    <div class="reading-header">
+      <div class="reading-ornament">⸻ &nbsp; 塔羅師的解讀 &nbsp; ⸻</div>
+      <div class="reading-model" id="readingModel"></div>
+    </div>
+    <div class="reading-body" id="readingBody"></div>
+    <button class="again-btn hidden" id="againBtn">重 新 占 卜</button>
+  </section>
+
+  <footer class="footer">
+    <span>Arcana Oraculum · powered by Groq + SDXL · 含 Llama-3.1-8B 審查官</span>
+  </footer>
+</main>
+
+<div id="particles"></div>
+
+<script src="{{ url_for('static', filename='main.js') }}"></script>
+</body>
+</html>
