@@ -46,8 +46,6 @@ const $$ = (sel) => document.querySelectorAll(sel);
 
 const birthdayInput = $("#birthday");
 const questionInput = $("#question");
-const modelSelect   = $("#modelSelect");
-const modelHint     = $("#modelHint");
 const charCount     = $("#charCount");
 const drawBtn       = $("#drawBtn");
 const askSection    = $("#askSection");
@@ -68,18 +66,6 @@ const crisisOverlay = $("#crisisOverlay");
 const crisisMessage = $("#crisisMessage");
 const crisisAgainBtn= $("#crisisAgainBtn");
 
-// 模型描述（從 /api/models 抓）
-let MODELS_META = {};
-fetch("/api/models").then(r => r.json()).then(d => {
-  MODELS_META = d.models || {};
-  updateModelHint();
-});
-modelSelect.addEventListener("change", updateModelHint);
-function updateModelHint() {
-  const m = MODELS_META[modelSelect.value];
-  modelHint.textContent = m ? m.desc : "";
-}
-
 // 字數
 questionInput.addEventListener("input", () => {
   charCount.textContent = questionInput.value.length;
@@ -91,6 +77,130 @@ questionInput.addEventListener("input", () => {
   d.setFullYear(d.getFullYear() - 30);
   birthdayInput.value = d.toISOString().slice(0, 10);
 })();
+
+
+// ============================================
+// 進階模式
+// ============================================
+const LS_KEY = "arcana_advanced";
+const advDefaults = JSON.parse(document.getElementById("advDefaults").textContent);
+
+const advBtn          = $("#advancedBtn");
+const advDrawer       = $("#advDrawer");
+const advBackdrop     = $("#advBackdrop");
+const advCloseBtn     = $("#advCloseBtn");
+const advSaveBtn      = $("#advSaveBtn");
+const advClearBtn     = $("#advClearBtn");
+const advResetPrompt  = $("#advResetPrompt");
+const advStatus       = $("#advStatus");
+
+const advReadingBase  = $("#advReadingBase");
+const advReadingKey   = $("#advReadingKey");
+const advReadingModel = $("#advReadingModel");
+const advReadingPrompt= $("#advReadingPrompt");
+const advGuardBase    = $("#advGuardBase");
+const advGuardKey     = $("#advGuardKey");
+const advGuardModel   = $("#advGuardModel");
+const advSdxlUrl      = $("#advSdxlUrl");
+const advOpenaiBase   = $("#advOpenaiBase");
+const advOpenaiKey    = $("#advOpenaiKey");
+const advOpenaiModel  = $("#advOpenaiModel");
+const backendRadios   = document.querySelectorAll('input[name="imageBackend"]');
+const backendA1111Block = $("#backendA1111Block");
+const backendOpenAIBlock= $("#backendOpenAIBlock");
+
+function getAdvSettings() {
+  try { return JSON.parse(localStorage.getItem(LS_KEY) || "{}"); }
+  catch { return {}; }
+}
+
+function loadAdvUI() {
+  const s = getAdvSettings();
+  advReadingBase.value   = s.reading_base_url     || "";
+  advReadingKey.value    = s.reading_api_key      || "";
+  advReadingModel.value  = s.reading_model        || "";
+  advReadingPrompt.value = s.reading_system_prompt || advDefaults.system_prompt;
+  advGuardBase.value     = s.guard_base_url       || "";
+  advGuardKey.value      = s.guard_api_key        || "";
+  advGuardModel.value    = s.guard_model          || "";
+  advSdxlUrl.value       = s.sdxl_url             || "";
+  advOpenaiBase.value    = s.openai_base_url      || "";
+  advOpenaiKey.value     = s.openai_api_key       || "";
+  advOpenaiModel.value   = s.openai_image_model   || "";
+
+  const backend = s.image_backend || "a1111";
+  for (const r of backendRadios) r.checked = (r.value === backend);
+  syncBackendBlocks();
+}
+
+function syncBackendBlocks() {
+  const backend = document.querySelector('input[name="imageBackend"]:checked')?.value || "a1111";
+  if (backend === "openai") {
+    backendA1111Block.classList.add("hidden");
+    backendOpenAIBlock.classList.remove("hidden");
+  } else {
+    backendA1111Block.classList.remove("hidden");
+    backendOpenAIBlock.classList.add("hidden");
+  }
+}
+
+function saveAdvSettings() {
+  const payload = {
+    reading_base_url:      advReadingBase.value.trim(),
+    reading_api_key:       advReadingKey.value.trim(),
+    reading_model:         advReadingModel.value.trim(),
+    reading_system_prompt: advReadingPrompt.value,
+    guard_base_url:        advGuardBase.value.trim(),
+    guard_api_key:         advGuardKey.value.trim(),
+    guard_model:           advGuardModel.value.trim(),
+    image_backend:         document.querySelector('input[name="imageBackend"]:checked')?.value || "a1111",
+    sdxl_url:              advSdxlUrl.value.trim(),
+    openai_base_url:       advOpenaiBase.value.trim(),
+    openai_api_key:        advOpenaiKey.value.trim(),
+    openai_image_model:    advOpenaiModel.value.trim(),
+  };
+  localStorage.setItem(LS_KEY, JSON.stringify(payload));
+  flashStatus("✓ 已儲存");
+}
+
+function clearAdvSettings() {
+  if (!confirm("確定清空所有進階設定 (含金鑰)？")) return;
+  localStorage.removeItem(LS_KEY);
+  loadAdvUI();
+  flashStatus("✓ 已清空");
+}
+
+function flashStatus(msg) {
+  advStatus.textContent = msg;
+  advStatus.classList.add("show");
+  setTimeout(() => advStatus.classList.remove("show"), 1800);
+}
+
+function openDrawer() {
+  loadAdvUI();
+  advDrawer.classList.add("open");
+  advBackdrop.classList.add("open");
+  advDrawer.setAttribute("aria-hidden", "false");
+}
+function closeDrawer() {
+  advDrawer.classList.remove("open");
+  advBackdrop.classList.remove("open");
+  advDrawer.setAttribute("aria-hidden", "true");
+}
+
+advBtn.addEventListener("click", openDrawer);
+advCloseBtn.addEventListener("click", closeDrawer);
+advBackdrop.addEventListener("click", closeDrawer);
+advSaveBtn.addEventListener("click", saveAdvSettings);
+advClearBtn.addEventListener("click", clearAdvSettings);
+advResetPrompt.addEventListener("click", () => {
+  advReadingPrompt.value = advDefaults.system_prompt;
+  flashStatus("↺ 已還原預設 prompt");
+});
+for (const r of backendRadios) r.addEventListener("change", syncBackendBlocks);
+
+// 啟動時把已存的設定載到 UI（雖然關著，但 reset 邏輯需要）
+loadAdvUI();
 
 
 // ---------- 粒子飛散 ----------
@@ -148,7 +258,6 @@ function resetUI() {
 drawBtn.addEventListener("click", async () => {
   const birthday = birthdayInput.value;
   const question = questionInput.value.trim();
-  const model    = modelSelect.value;
   if (!question) {
     questionInput.focus();
     return;
@@ -161,10 +270,12 @@ drawBtn.addEventListener("click", async () => {
   drawBtn.querySelector(".draw-btn-text").textContent = "審 查 中";
 
   try {
+    const adv = getAdvSettings();
+    const payload = { birthday, question, ...adv };
     const resp = await fetch("/api/draw", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ birthday, question, model }),
+      body: JSON.stringify(payload),
     });
     if (!resp.ok) throw new Error((await resp.json()).error || "API error");
     const data = await resp.json();
@@ -207,8 +318,8 @@ drawBtn.addEventListener("click", async () => {
 
     await sleep(700);
     readingSec.classList.remove("hidden");
-    if (data.model_label) {
-      readingModel.textContent = `✦ ${data.model_label} ✦`;
+    if (data.model_used) {
+      readingModel.textContent = `✦ ${data.model_used} ✦`;
     }
     readingSec.scrollIntoView({ behavior: "smooth", block: "start" });
     await typeReading(data.reading);

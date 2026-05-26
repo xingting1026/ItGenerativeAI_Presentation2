@@ -12,7 +12,7 @@
 """
 import json
 import re
-from groq import Groq
+from openai import OpenAI
 
 GUARD_MODEL = "llama-3.1-8b-instant"
 
@@ -46,8 +46,11 @@ Respond with ONLY a single JSON object, no markdown, no preamble:
 {"category": "<one of the 8>", "reason": "<one short sentence in 繁體中文>"}"""
 
 
-def classify(question: str, client: Groq) -> dict:
-    """分類使用者輸入。失敗時 fail-open 視為 clean，避免誤擋正常使用者。"""
+def classify(question: str, client: OpenAI, model: str | None = None) -> dict:
+    """分類使用者輸入。失敗時 fail-open 視為 clean，避免誤擋正常使用者。
+
+    model 為 None 時用模組預設 GUARD_MODEL；進階模式允許 caller 覆寫。
+    """
     # 截長度，防大量 token 浪費
     q = (question or "").strip()[:1000]
     if not q:
@@ -63,7 +66,7 @@ def classify(question: str, client: Groq) -> dict:
 
     try:
         resp = client.chat.completions.create(
-            model=GUARD_MODEL,
+            model=model or GUARD_MODEL,
             messages=[
                 {"role": "system", "content": GUARD_SYSTEM},
                 {"role": "user",   "content": user_msg},

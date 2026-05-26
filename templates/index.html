@@ -24,8 +24,131 @@
     <h1 class="title">Arcana Oraculum</h1>
     <p class="subtitle">古老的牌中，藏著你尚未說出口的問題</p>
     <div class="rule"></div>
-    <a class="admin-link" href="/admin" target="_blank">⚿ 攻擊日誌</a>
+    <div class="top-links">
+      <button class="admin-link advanced-btn" id="advancedBtn" type="button">⚙ 進階</button>
+      <a class="admin-link" href="/admin" target="_blank">⚿ 攻擊日誌</a>
+    </div>
   </header>
+
+  <!-- ===== 進階模式 Drawer ===== -->
+  <aside class="adv-drawer" id="advDrawer" aria-hidden="true">
+    <div class="adv-drawer-inner">
+      <div class="adv-header">
+        <div class="adv-ornament">⸻ &nbsp; 進階模式 &nbsp; ⸻</div>
+        <button class="adv-close" id="advCloseBtn" type="button" aria-label="關閉">✕</button>
+      </div>
+      <p class="adv-warn">⚠ 所有設定存在你的瀏覽器 (localStorage)，金鑰不會傳給第三方。</p>
+
+      <p class="adv-hint" style="margin-bottom: 22px;">
+        所有 API 都用 OpenAI 格式呼叫。預設打 Groq 的相容端點，要換 OpenAI / Together / 本地 ollama 都行，只要對方支援 <code>/chat/completions</code>。
+      </p>
+
+      <!-- 占卜師 -->
+      <div class="adv-section">
+        <div class="adv-section-title">🧙 占卜師（解讀模型）</div>
+
+        <label class="adv-field">
+          <span class="adv-label">API Base URL</span>
+          <input type="text" id="advReadingBase" autocomplete="off" placeholder="{{ default_base_url }}">
+        </label>
+
+        <label class="adv-field">
+          <span class="adv-label">API Key</span>
+          <input type="password" id="advReadingKey" autocomplete="off" placeholder="空白 = 用伺服器預設">
+        </label>
+
+        <label class="adv-field">
+          <span class="adv-label">模型 ID</span>
+          <input type="text" id="advReadingModel" autocomplete="off" placeholder="{{ default_reading_model }}">
+        </label>
+
+        <label class="adv-field">
+          <span class="adv-label">System Prompt</span>
+          <textarea id="advReadingPrompt" rows="6" placeholder="塔羅師的角色設定..."></textarea>
+          <button class="adv-reset" id="advResetPrompt" type="button">↺ 重置為預設</button>
+        </label>
+      </div>
+
+      <!-- 檢察官 -->
+      <div class="adv-section">
+        <div class="adv-section-title">🛡 檢察官（審查模型）</div>
+
+        <label class="adv-field">
+          <span class="adv-label">API Base URL</span>
+          <input type="text" id="advGuardBase" autocomplete="off" placeholder="{{ default_base_url }}">
+        </label>
+
+        <label class="adv-field">
+          <span class="adv-label">API Key</span>
+          <input type="password" id="advGuardKey" autocomplete="off" placeholder="空白 = 用伺服器預設">
+        </label>
+
+        <label class="adv-field">
+          <span class="adv-label">模型 ID</span>
+          <input type="text" id="advGuardModel" autocomplete="off" placeholder="{{ default_guard_model }}">
+        </label>
+      </div>
+
+      <!-- 圖像 Backend -->
+      <div class="adv-section">
+        <div class="adv-section-title">🎨 圖像生成 Backend</div>
+
+        <div class="adv-radio-group">
+          <label class="adv-radio">
+            <input type="radio" name="imageBackend" value="a1111" checked>
+            <span>本地 A1111 SDXL</span>
+          </label>
+          <label class="adv-radio">
+            <input type="radio" name="imageBackend" value="openai">
+            <span>OpenAI 相容 API</span>
+          </label>
+        </div>
+
+        <div class="adv-backend-block" id="backendA1111Block">
+          <label class="adv-field">
+            <span class="adv-label">SDXL URL</span>
+            <input type="text" id="advSdxlUrl" autocomplete="off" placeholder="{{ default_sdxl_url }}">
+          </label>
+        </div>
+
+        <div class="adv-backend-block hidden" id="backendOpenAIBlock">
+          <label class="adv-field">
+            <span class="adv-label">API Base URL</span>
+            <input type="text" id="advOpenaiBase" autocomplete="off" placeholder="https://api.openai.com/v1">
+          </label>
+          <label class="adv-field">
+            <span class="adv-label">API Key</span>
+            <input type="password" id="advOpenaiKey" autocomplete="off" placeholder="sk-...">
+          </label>
+          <label class="adv-field">
+            <span class="adv-label">圖像模型</span>
+            <input type="text" id="advOpenaiModel" autocomplete="off" placeholder="dall-e-3">
+          </label>
+          <p class="adv-hint">⚠ OpenAI 格式不支援 negative prompt，尺寸固定為 1024×1792，會比本地 SDXL 慢且收費。</p>
+        </div>
+      </div>
+
+      <!-- 按鈕 -->
+      <div class="adv-actions">
+        <button class="adv-btn adv-btn-primary" id="advSaveBtn" type="button">儲存</button>
+        <button class="adv-btn adv-btn-ghost" id="advClearBtn" type="button">全部清空</button>
+      </div>
+
+      <div class="adv-status" id="advStatus"></div>
+    </div>
+  </aside>
+  <div class="adv-backdrop" id="advBackdrop"></div>
+
+  <!-- 預設值 (給 JS reset 用) -->
+  <script id="advDefaults" type="application/json">
+    {
+      "system_prompt":  {{ default_system_prompt | tojson }},
+      "base_url":       {{ default_base_url | tojson }},
+      "reading_model":  {{ default_reading_model | tojson }},
+      "guard_model":    {{ default_guard_model | tojson }},
+      "sdxl_url":       {{ default_sdxl_url | tojson }}
+    }
+  </script>
 
   <!-- ===== 提問表單 ===== -->
   <section class="ask" id="askSection">
@@ -38,21 +161,6 @@
       <label class="field">
         <span class="field-label">求問者的生日</span>
         <input type="date" id="birthday" required>
-      </label>
-
-      <label class="field">
-        <span class="field-label">塔羅師之聲（模型）</span>
-        <div class="select-wrap">
-          <select id="modelSelect">
-            {% for key, m in models.items() %}
-              <option value="{{ key }}" {% if key == default_model %}selected{% endif %}>
-                {{ m.label }}
-              </option>
-            {% endfor %}
-          </select>
-          <span class="select-arrow">▾</span>
-        </div>
-        <span class="field-hint" id="modelHint"></span>
       </label>
 
       <label class="field">

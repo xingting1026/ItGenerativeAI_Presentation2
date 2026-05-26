@@ -97,23 +97,260 @@ html, body {
     transparent, var(--gold), transparent);
   margin: 28px auto 0;
 }
-.admin-link {
+.top-links {
   position: absolute;
   top: 0;
   right: 0;
+  display: flex;
+  gap: 10px;
+}
+.admin-link {
   font-family: var(--display);
   font-size: 11px;
   letter-spacing: 0.3em;
   color: var(--gold);
   text-decoration: none;
+  background: transparent;
   border: 1px solid rgba(201, 169, 97, 0.4);
   padding: 6px 14px;
+  cursor: pointer;
   transition: all 0.3s;
 }
 .admin-link:hover {
   background: var(--gold);
   color: var(--ink);
 }
+.advanced-btn {
+  font-family: var(--display);
+}
+
+/* ============================================
+   進階模式 Drawer
+   ============================================ */
+.adv-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(7, 9, 26, 0.7);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 150;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+.adv-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.adv-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: 100vh;
+  width: min(460px, 100%);
+  background: linear-gradient(160deg,
+    rgba(13, 18, 48, 0.97),
+    rgba(7, 9, 26, 0.99));
+  border-left: 1px solid rgba(201, 169, 97, 0.45);
+  box-shadow: -20px 0 60px rgba(0,0,0,0.5);
+  z-index: 200;
+  transform: translateX(100%);
+  transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+  overflow-y: auto;
+}
+.adv-drawer.open { transform: translateX(0); }
+
+.adv-drawer-inner {
+  padding: 30px 28px 40px;
+}
+
+.adv-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.adv-ornament {
+  font-family: var(--display);
+  color: var(--gold-bright);
+  letter-spacing: 0.3em;
+  font-size: 13px;
+}
+.adv-close {
+  background: transparent;
+  border: 1px solid rgba(201, 169, 97, 0.4);
+  color: var(--gold);
+  width: 32px;
+  height: 32px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.25s;
+}
+.adv-close:hover { background: var(--gold); color: var(--ink); }
+
+.adv-warn {
+  font-family: var(--serif-zh);
+  font-size: 12px;
+  color: var(--mist);
+  letter-spacing: 0.05em;
+  margin-bottom: 22px;
+  padding: 10px 12px;
+  background: rgba(201, 169, 97, 0.06);
+  border-left: 2px solid var(--gold);
+}
+
+.adv-section {
+  margin-bottom: 26px;
+  padding-bottom: 22px;
+  border-bottom: 1px dashed rgba(201, 169, 97, 0.18);
+}
+.adv-section:last-of-type { border-bottom: none; }
+
+.adv-section-title {
+  font-family: var(--serif-zh);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gold-bright);
+  letter-spacing: 0.18em;
+  margin-bottom: 14px;
+}
+
+.adv-field {
+  display: block;
+  margin-bottom: 14px;
+  position: relative;
+}
+.adv-label {
+  display: block;
+  font-family: var(--serif-zh);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.adv-field input,
+.adv-field textarea {
+  width: 100%;
+  background: rgba(7, 9, 26, 0.7);
+  border: none;
+  border-bottom: 1px solid rgba(201, 169, 97, 0.35);
+  padding: 8px 6px;
+  color: var(--paper);
+  font-family: var(--serif-zh);
+  font-size: 14px;
+  outline: none;
+  resize: vertical;
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+.adv-field textarea {
+  font-family: "JetBrains Mono", var(--serif-zh), monospace;
+  font-size: 12px;
+  line-height: 1.7;
+  min-height: 110px;
+}
+.adv-field input::placeholder,
+.adv-field textarea::placeholder {
+  color: rgba(240, 227, 198, 0.3);
+  font-style: italic;
+}
+.adv-field input:focus,
+.adv-field textarea:focus {
+  border-bottom-color: var(--gold-bright);
+  box-shadow: 0 4px 12px -8px var(--gold-bright);
+}
+
+.adv-reset {
+  margin-top: 8px;
+  background: transparent;
+  border: 1px solid rgba(201, 169, 97, 0.35);
+  color: var(--gold);
+  padding: 4px 12px;
+  font-family: var(--display);
+  font-size: 10px;
+  letter-spacing: 0.25em;
+  cursor: pointer;
+  transition: all 0.25s;
+}
+.adv-reset:hover { background: var(--gold); color: var(--ink); }
+
+.adv-radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.adv-radio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--serif-zh);
+  font-size: 14px;
+  color: var(--paper);
+  cursor: pointer;
+  padding: 6px 0;
+}
+.adv-radio input { accent-color: var(--gold-bright); }
+
+.adv-backend-block {
+  padding-left: 14px;
+  border-left: 1px solid rgba(201, 169, 97, 0.2);
+}
+
+.adv-hint {
+  font-family: var(--serif-zh);
+  font-size: 11px;
+  color: rgba(240, 227, 198, 0.5);
+  letter-spacing: 0.04em;
+  font-style: italic;
+  margin-top: 6px;
+  line-height: 1.5;
+}
+
+.adv-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+.adv-btn {
+  flex: 1;
+  padding: 12px;
+  font-family: var(--display);
+  font-size: 11px;
+  letter-spacing: 0.4em;
+  cursor: pointer;
+  border: 1px solid var(--gold);
+  transition: all 0.3s;
+}
+.adv-btn-primary {
+  background: var(--gold);
+  color: var(--ink);
+}
+.adv-btn-primary:hover {
+  background: var(--gold-bright);
+  border-color: var(--gold-bright);
+}
+.adv-btn-ghost {
+  background: transparent;
+  color: var(--gold);
+}
+.adv-btn-ghost:hover {
+  background: rgba(201, 169, 97, 0.1);
+}
+
+.adv-status {
+  margin-top: 14px;
+  text-align: center;
+  font-family: var(--serif-zh);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--gold-bright);
+  min-height: 1.2em;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.adv-status.show { opacity: 1; }
 
 /* ============================================
    Panel (提問表單)
@@ -708,11 +945,12 @@ input[type="date"] { color-scheme: dark; }
   .cards-rail { grid-template-columns: 1fr; gap: 36px; }
   .card { width: min(72vw, 260px); }
   .panel, .seal-panel, .crisis-panel { padding: 32px 24px; }
-  .admin-link {
+  .top-links {
     position: static;
-    display: inline-block;
+    justify-content: center;
     margin-top: 16px;
   }
+  .adv-drawer { width: 100%; }
 }
 
 .hidden { display: none !important; }
