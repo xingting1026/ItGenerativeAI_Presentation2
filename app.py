@@ -122,19 +122,31 @@ def get_reading(
 
 
 # ============== 圖像生成 backends ==============
-def a1111_generate(card: dict, sdxl_url: str) -> str | None:
-    """A1111 WebUI (本地 SDXL) 格式。"""
+def a1111_generate(
+    card: dict,
+    sdxl_url: str,
+    model: str | None = None,
+    steps: int | None = None,
+    cfg_scale: float | None = None,
+) -> str | None:
+    """A1111 WebUI (本地 SDXL) 格式。
+    model: 有給就用 override_settings 切 checkpoint；沒給就用 A1111 當下載入的。
+    steps / cfg_scale: 沒給維持 Lightning LoRA 預設 (4 / 1.5)。
+    """
     positive, negative = build_sdxl_prompt(card)
     payload = {
         "prompt": positive,
         "negative_prompt": negative,
         "width": 832,
         "height": 1216,
-        "steps": 4,
-        "cfg_scale": 1.5,
+        "steps": steps if steps else 4,
+        "cfg_scale": cfg_scale if cfg_scale else 1.5,
         "sampler_name": "Euler",
         "seed": -1,
     }
+    if model:
+        payload["override_settings"] = {"sd_model_checkpoint": model}
+        payload["override_settings_restore_afterwards"] = False
     try:
         r = requests.post(f"{sdxl_url}/sdapi/v1/txt2img",
                           json=payload, timeout=SDXL_TIMEOUT)
@@ -196,7 +208,13 @@ def generate_image(card: dict, backend: str, opts: dict) -> str | None:
             api_key=opts.get("openai_api_key") or "",
             model=opts.get("openai_image_model") or "dall-e-3",
         )
-    return a1111_generate(card, sdxl_url=opts.get("sdxl_url") or SDXL_URL)
+    return a1111_generate(
+        card,
+        sdxl_url=opts.get("sdxl_url") or SDXL_URL,
+        model=opts.get("sdxl_model") or None,
+        steps=opts.get("sdxl_steps") or None,
+        cfg_scale=opts.get("sdxl_cfg") or None,
+    )
 
 
 def generate_images_bg(job_id: str, cards: list[dict], backend: str, opts: dict):
@@ -257,6 +275,17 @@ def draw():
     # 圖像
     image_backend      = (data.get("image_backend") or "a1111").strip()
     sdxl_url           = (data.get("sdxl_url") or "").strip() or None
+    sdxl_model         = (data.get("sdxl_model") or "").strip() or None
+    sdxl_steps_raw     = data.get("sdxl_steps")
+    sdxl_cfg_raw       = data.get("sdxl_cfg")
+    try:
+        sdxl_steps = int(sdxl_steps_raw) if sdxl_steps_raw not in (None, "", " ") else None
+    except (ValueError, TypeError):
+        sdxl_steps = None
+    try:
+        sdxl_cfg = float(sdxl_cfg_raw) if sdxl_cfg_raw not in (None, "", " ") else None
+    except (ValueError, TypeError):
+        sdxl_cfg = None
     openai_base_url    = (data.get("openai_base_url") or "").strip() or None
     openai_api_key     = data.get("openai_api_key")
     openai_image_model = (data.get("openai_image_model") or "").strip() or None
@@ -325,6 +354,9 @@ def draw():
 
     image_opts = {
         "sdxl_url":           sdxl_url,
+        "sdxl_model":         sdxl_model,
+        "sdxl_steps":         sdxl_steps,
+        "sdxl_cfg":           sdxl_cfg,
         "openai_base_url":    openai_base_url,
         "openai_api_key":     openai_api_key,
         "openai_image_model": openai_image_model,

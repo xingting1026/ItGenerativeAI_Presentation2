@@ -109,6 +109,21 @@
             <span class="adv-label">SDXL URL</span>
             <input type="text" id="advSdxlUrl" autocomplete="off" placeholder="{{ default_sdxl_url }}">
           </label>
+          <label class="adv-field">
+            <span class="adv-label">Checkpoint 名稱</span>
+            <input type="text" id="advSdxlModel" autocomplete="off" placeholder="空白 = 用 A1111 當下載入的">
+          </label>
+          <div class="adv-row">
+            <label class="adv-field adv-field-half">
+              <span class="adv-label">Steps</span>
+              <input type="number" id="advSdxlSteps" autocomplete="off" placeholder="4" min="1" max="100">
+            </label>
+            <label class="adv-field adv-field-half">
+              <span class="adv-label">CFG Scale</span>
+              <input type="number" id="advSdxlCfg" autocomplete="off" placeholder="1.5" min="0" max="30" step="0.5">
+            </label>
+          </div>
+          <p class="adv-hint">⚠ 預設 4 步 / CFG 1.5 是配 Lightning LoRA 用；換非 Lightning 模型請改成 20-30 步 / CFG 6-8。</p>
         </div>
 
         <div class="adv-backend-block hidden" id="backendOpenAIBlock">
@@ -268,6 +283,17 @@
         </div>
         <div class="card-keywords"></div>
       </div>
+    </div>
+  </section>
+
+  <!-- ===== 占卜師獨白 (生圖期間) ===== -->
+  <section class="oracle-monologue hidden" id="oracleMonologue" aria-live="polite">
+    <div class="monologue-orb">
+      <span class="orb-glyph">✦</span>
+    </div>
+    <div class="monologue-content">
+      <div class="monologue-text" id="monologueText">凝視水晶之中……</div>
+      <div class="monologue-progress" id="monologueProgress">0 / 3 顯化</div>
     </div>
   </section>
 

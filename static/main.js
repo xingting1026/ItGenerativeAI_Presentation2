@@ -102,6 +102,9 @@ const advGuardBase    = $("#advGuardBase");
 const advGuardKey     = $("#advGuardKey");
 const advGuardModel   = $("#advGuardModel");
 const advSdxlUrl      = $("#advSdxlUrl");
+const advSdxlModel    = $("#advSdxlModel");
+const advSdxlSteps    = $("#advSdxlSteps");
+const advSdxlCfg      = $("#advSdxlCfg");
 const advOpenaiBase   = $("#advOpenaiBase");
 const advOpenaiKey    = $("#advOpenaiKey");
 const advOpenaiModel  = $("#advOpenaiModel");
@@ -124,6 +127,9 @@ function loadAdvUI() {
   advGuardKey.value      = s.guard_api_key        || "";
   advGuardModel.value    = s.guard_model          || "";
   advSdxlUrl.value       = s.sdxl_url             || "";
+  advSdxlModel.value     = s.sdxl_model           || "";
+  advSdxlSteps.value     = s.sdxl_steps           || "";
+  advSdxlCfg.value       = s.sdxl_cfg             || "";
   advOpenaiBase.value    = s.openai_base_url      || "";
   advOpenaiKey.value     = s.openai_api_key       || "";
   advOpenaiModel.value   = s.openai_image_model   || "";
@@ -155,6 +161,9 @@ function saveAdvSettings() {
     guard_model:           advGuardModel.value.trim(),
     image_backend:         document.querySelector('input[name="imageBackend"]:checked')?.value || "a1111",
     sdxl_url:              advSdxlUrl.value.trim(),
+    sdxl_model:            advSdxlModel.value.trim(),
+    sdxl_steps:            advSdxlSteps.value.trim(),
+    sdxl_cfg:              advSdxlCfg.value.trim(),
     openai_base_url:       advOpenaiBase.value.trim(),
     openai_api_key:        advOpenaiKey.value.trim(),
     openai_image_model:    advOpenaiModel.value.trim(),
@@ -247,6 +256,10 @@ function resetUI() {
   againBtn.classList.add("hidden");
   sealOverlay.classList.add("hidden");
   crisisOverlay.classList.add("hidden");
+  // 強制收掉獨白氣泡 (略過淡出動畫)
+  if (monologueTimer) { clearInterval(monologueTimer); monologueTimer = null; }
+  oracleMonologue.classList.remove("fading-out");
+  oracleMonologue.classList.add("hidden");
   askSection.classList.remove("hidden");
   drawBtn.disabled = false;
   drawBtn.querySelector(".draw-btn-text").textContent = "開 始 占 卜";
@@ -305,16 +318,10 @@ drawBtn.addEventListener("click", async () => {
       slot.querySelector(".card-keywords").textContent = c.keywords;
     });
 
-    await sleep(700);
-    for (let i = 0; i < 3; i++) {
-      const card = cardSlots[i].querySelector(".card");
-      const r = card.getBoundingClientRect();
-      burstParticles(r.left + r.width / 2, r.top + r.height / 2, 20);
-      card.classList.add("flipped");
-      await sleep(450);
-    }
-
-    pollImages(data.job_id);
+    // 牌不立刻翻，等 SDXL 生圖完成才一張一張翻
+    // 同時啟動 polling + 顯示占卜師獨白氣泡 + 解讀打字
+    startMonologue();
+    pollImagesLazy(data.job_id);
 
     await sleep(700);
     readingSec.classList.remove("hidden");
@@ -378,8 +385,59 @@ function formatCrisisMessage(text) {
 }
 
 
-// ---------- 圖片 polling ----------
-function pollImages(jobId) {
+// ---------- 占卜師獨白 (生圖期間) ----------
+const MONOLOGUE_LINES = [
+  "讓我看看這張牌……",
+  "影像正從象徵層浮現……",
+  "古老的符號正在重組……",
+  "凝視水晶之中……",
+  "牌面的細節逐漸清晰……",
+  "請屏息，這需要一點專注……",
+  "我聽見了牌的低語……",
+];
+const oracleMonologue  = $("#oracleMonologue");
+const monologueText    = $("#monologueText");
+const monologueProgress= $("#monologueProgress");
+let monologueTimer = null;
+let monologueDoneCount = 0;
+
+function startMonologue() {
+  monologueDoneCount = 0;
+  oracleMonologue.classList.remove("hidden", "fading-out");
+  monologueText.textContent = randomLine();
+  updateProgress();
+  monologueTimer = setInterval(() => {
+    monologueText.classList.add("swap");
+    setTimeout(() => {
+      monologueText.textContent = randomLine();
+      monologueText.classList.remove("swap");
+    }, 400);
+  }, 3200);
+}
+
+function tickMonologue() {
+  monologueDoneCount++;
+  updateProgress();
+  if (monologueDoneCount >= 3) stopMonologue();
+}
+
+function updateProgress() {
+  monologueProgress.textContent = `${monologueDoneCount} / 3  顯化`;
+}
+
+function stopMonologue() {
+  if (monologueTimer) { clearInterval(monologueTimer); monologueTimer = null; }
+  oracleMonologue.classList.add("fading-out");
+  setTimeout(() => oracleMonologue.classList.add("hidden"), 500);
+}
+
+function randomLine() {
+  return MONOLOGUE_LINES[Math.floor(Math.random() * MONOLOGUE_LINES.length)];
+}
+
+
+// ---------- 圖片 polling (lazy flip：生圖完成才翻牌) ----------
+function pollImagesLazy(jobId) {
   const done = [false, false, false];
   const interval = setInterval(async () => {
     for (let i = 0; i < 3; i++) {
@@ -388,23 +446,46 @@ function pollImages(jobId) {
         const r = await fetch(`/api/image/${jobId}/${i}`);
         const j = await r.json();
         if (j.status === "done") {
-          const img = cardSlots[i].querySelector(".card-art");
-          const loading = cardSlots[i].querySelector(".card-art-loading");
-          img.onload = () => {
-            loading.classList.add("hidden");
-            img.classList.add("loaded");
-          };
-          img.src = j.image;
           done[i] = true;
+          flipCardWithImage(i, j.image);
         } else if (j.status === "failed") {
-          const loading = cardSlots[i].querySelector(".card-art-loading");
-          loading.innerHTML = '<span style="color:var(--crimson);font-family:var(--display);font-size:10px;letter-spacing:0.2em;">SDXL 離線</span>';
           done[i] = true;
+          flipCardFailed(i);
         }
       } catch (e) { /* ignore */ }
     }
     if (done.every(x => x)) clearInterval(interval);
   }, 1500);
+}
+
+function flipCardWithImage(idx, src) {
+  const slot = cardSlots[idx];
+  const img = slot.querySelector(".card-art");
+  const loading = slot.querySelector(".card-art-loading");
+  const card = slot.querySelector(".card");
+
+  // 先把圖載好再翻，避免翻到一半看到空白
+  img.onload = () => {
+    loading.classList.add("hidden");
+    img.classList.add("loaded");
+    const r = card.getBoundingClientRect();
+    burstParticles(r.left + r.width / 2, r.top + r.height / 2, 28);
+    card.classList.add("flipped");
+    tickMonologue();
+  };
+  img.onerror = () => flipCardFailed(idx);
+  img.src = src;
+}
+
+function flipCardFailed(idx) {
+  const slot = cardSlots[idx];
+  const loading = slot.querySelector(".card-art-loading");
+  const card = slot.querySelector(".card");
+  loading.innerHTML = '<span style="color:var(--crimson);font-family:var(--display);font-size:10px;letter-spacing:0.2em;">SDXL 離線</span>';
+  const r = card.getBoundingClientRect();
+  burstParticles(r.left + r.width / 2, r.top + r.height / 2, 20, "#c9532e");
+  card.classList.add("flipped");
+  tickMonologue();
 }
 
 

@@ -298,6 +298,12 @@ html, body {
   border-left: 1px solid rgba(201, 169, 97, 0.2);
 }
 
+.adv-row {
+  display: flex;
+  gap: 14px;
+}
+.adv-field-half { flex: 1; }
+
 .adv-hint {
   font-family: var(--serif-zh);
   font-size: 11px;
@@ -812,6 +818,88 @@ input[type="date"] { color-scheme: dark; }
   text-align: center;
   letter-spacing: 0.1em;
   min-height: 1em;
+}
+
+/* ============================================
+   占卜師獨白 (生圖等待時)
+   ============================================ */
+.oracle-monologue {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  margin: -10px auto 40px;
+  padding: 18px 32px;
+  width: fit-content;
+  max-width: 90%;
+  background: linear-gradient(135deg,
+    rgba(13, 18, 48, 0.6),
+    rgba(7, 9, 26, 0.7));
+  border: 1px solid rgba(201, 169, 97, 0.3);
+  border-radius: 999px;
+  box-shadow:
+    0 0 40px rgba(201, 169, 97, 0.1),
+    inset 0 0 30px rgba(201, 169, 97, 0.04);
+  animation: monologueIn 0.6s ease-out;
+}
+.oracle-monologue.hidden { display: none; }
+.oracle-monologue.fading-out { animation: monologueOut 0.5s ease-in forwards; }
+
+.monologue-orb {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--gold-bright) 0%, transparent 70%);
+  animation: orbPulse 1.8s ease-in-out infinite;
+}
+.orb-glyph {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  text-shadow: 0 0 8px var(--gold-bright);
+}
+
+.monologue-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 240px;
+}
+
+.monologue-text {
+  font-family: var(--serif-zh);
+  font-style: italic;
+  font-size: 15px;
+  color: var(--paper);
+  letter-spacing: 0.08em;
+  transition: opacity 0.4s ease;
+}
+.monologue-text.swap { opacity: 0; }
+
+.monologue-progress {
+  font-family: var(--display);
+  font-size: 9px;
+  color: var(--gold);
+  letter-spacing: 0.4em;
+  opacity: 0.7;
+}
+
+@keyframes monologueIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes monologueOut {
+  to { opacity: 0; transform: translateY(-8px); }
+}
+@keyframes orbPulse {
+  0%, 100% { box-shadow: 0 0 12px rgba(230, 201, 122, 0.5); transform: scale(1); }
+  50%      { box-shadow: 0 0 24px rgba(230, 201, 122, 0.9); transform: scale(1.15); }
 }
 
 /* ============================================
